@@ -1,0 +1,40 @@
+---
+- name: Configure Web Server
+  hosts: all
+  become: yes
+
+  tasks:
+    - name: Stop conflicting web services
+      service:
+        name: "{{ item }}"
+        state: stopped
+      loop:
+        - nginx
+        - apache2
+      ignore_errors: yes
+      failed_when: false
+
+    - name: Kill anything using port 80
+      shell: fuser -k 80/tcp
+      ignore_errors: yes
+      failed_when: false
+
+    - name: Remove broken Jenkins repository list
+      file:
+        path: /etc/apt/sources.list.d/jenkins.list
+        state: absent
+
+    - name: Update apt cache
+      apt:
+        update_cache: yes
+
+    - name: Install Lighttpd
+      apt:
+        name: lighttpd
+        state: present
+
+    - name: Ensure Lighttpd is started and enabled
+      service:
+        name: lighttpd
+        state: started
+        enabled: yes
